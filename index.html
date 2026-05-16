@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoLang Hub - General English Learning App</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE STYLES & THEME (Ocean Blue & Garden Green) --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f4c5c, #1a759f, #34a0a4, #52b69a, #76c893);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- BACKGROUND FLOATING BUBBLES --- */
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-120vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* --- MAIN APP CONTAINER --- */
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 88vh;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- TOP BAR STATUS (Duolingo Style) --- */
+        .top-status-bar {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-item {
+            font-size: 14px;
+            font-weight: 800;
+            color: white;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-item.hearts { color: #ff4d6d; background: rgba(255, 77, 109, 0.15); }
+        .stat-item.xp { color: #ffd166; background: rgba(255, 209, 102, 0.15); }
+        
+        .stat-item.player-badge { 
+            color: #ffffff !important; 
+            background: rgba(0, 0, 0, 0.35) !important; 
+            font-weight: 900 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* --- VIEWS CONTROLLER --- */
+        .screen {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .screen::-webkit-scrollbar {
+            width: 0;
+        }
+
+        /* --- WELCOME SCREEN --- */
+        .welcome-layout {
+            text-align: center;
+            color: white;
+            padding: 20px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+        .welcome-icon { font-size: 70px; margin-bottom: 10px; animation: bounce 2s infinite; }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .welcome-layout h1 { font-size: 32px; font-weight: 900; margin-bottom: 5px; }
+        .welcome-layout p { font-size: 14px; opacity: 0.9; margin-bottom: 25px; }
+        .name-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.2);
+            border-radius: 18px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        .name-input::placeholder { color: rgba(255,255,255,0.7); }
+        .name-input:focus { border-color: white; background: rgba(255,255,255,0.3); }
+
+        /* --- MAP SCREEN (Duolingo Path Layout) --- */
+        .map-header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .map-header h1 { font-size: 24px; font-weight: 900; }
+        .map-header p { font-size: 13px; opacity: 0.9; }
+
+        .learning-path {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 20px;
+        }
+
+        .path-node:nth-child(even) { transform: translateX(35px); }
+        .path-node:nth-child(odd) { transform: translateX(-35px); }
+        .path-node:nth-child(3n) { transform: translateX(0); }
+
+        .path-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .node-button {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: none;
+            font-size: 26px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        /* Active Level Nodes Appearance Style */
+        .path-node.active-node .node-button {
+            background: linear-gradient(135deg, #52b69a, #34a0a4);
+            box-shadow: 0 7px 0 #2a6f97, 0 10px 15px rgba(0,0,0,0.15);
+        }
+
+        .path-node.active-node .node-button:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #2a6f97;
+        }
+
+        /* Locked Level Nodes Appearance Style */
+        .path-node.locked-node .node-button {
+            background: linear-gradient(135deg, #bdc3c7, #95a5a6);
+            box-shadow: 0 7px 0 #7f8c8d, 0 10px 15px rgba(0,0,0,0.05);
+            cursor: not-allowed;
+        }
+        
+        .path-node.locked-node .node-title { 
+            color: #bdc3c7; 
+        }
+
+        .node-title {
+            margin-top: 6px;
+            font-weight: 800;
+            color: white;
+            font-size: 11px;
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            padding: 4px 10px;
+            border-radius: 12px;
+            max-width: 145px;
+        }
+
+        /* --- UTILITY BUTTONS BAR --- */
+        .utility-bar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .mini-tab-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .mini-tab-btn:hover { background: rgba(255,255,255,0.35); }
+
+        /* --- QUIZ LAYOUT SCENE --- */
+        .quiz-top {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .progress-container {
+            flex: 1;
+            height: 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffd166, #f77f00);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .mascot-area {
+            display: flex;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 15px;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .mascot-avatar { font-size: 50px; animation: gentleWobble 3s infinite ease-in-out; }
+        @keyframes gentleWobble {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(6deg) translateY(-3px); }
+        }
+
+        .speech-bubble {
+            flex: 1;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .audio-listen-btn {
+            background: #ffd166;
+            border: none;
+            color: #0f4c5c;
+            padding: 12px 20px;
+            border-radius: 15px;
+            font-weight: 900;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 15px auto;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 0 #d4af37;
+            width: 90%;
+        }
+        .audio-listen-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #d4af37; }
+
+        .combo-badge {
+            display: inline-block;
+            background: linear-gradient(45deg, #ff758f, #ff7ff5);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: white;
+            color: #1a759f;
+            border: 2px solid #e2e8f0;
+            border-bottom: 5px solid #e2e8f0;
+            padding: 14px 18px;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .option-btn:hover:not(:disabled) { background: #f8fafc; transform: translateY(-2px); }
+        .option-btn.selected { background: #e0f2fe; border-color: #38bdf8; border-bottom-width: 5px; color: #0369a1; }
+        .option-btn.correct-choice { background: #dcfce7 !important; border-color: #4ade80 !important; border-bottom-color: #22c55e !important; color: #15803d !important; }
+        .option-btn.wrong-choice { background: #fee2e2 !important; border-color: #f87171 !important; border-bottom-color: #ef4444 !important; color: #b91c1c !important; }
+
+        /* --- FLASHCARDS SCENE --- */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            width: 100%;
+            height: 220px;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard-wrapper.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .card-front { background: white; color: #0f4c5c; border: 3px solid #34a0a4; }
+        .card-front h2 { font-size: 28px; font-weight: 900; color: #1a759f; }
+        .card-front p { font-size: 13px; margin-top: 5px; color: #64748b; font-weight: bold; }
+
+        .card-back { background: linear-gradient(135deg, #34a0a4, #52b69a); color: white; transform: rotateY(180deg); }
+        .card-back h3 { font-size: 18px; margin-bottom: 8px; font-weight: 800; }
+        .card-back p { font-size: 14px; line-height: 1.5; opacity: 0.95; }
+
+        /* --- ACHIEVEMENT ARCHIVE ROOM --- */
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .badge-box {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            transition: 0.3s;
+        }
+        .badge-box.locked { filter: grayscale(1); opacity: 0.5; }
+        .badge-icon { font-size: 40px; margin-bottom: 5px; }
+        .badge-title { font-weight: 800; font-size: 14px; }
+        .badge-desc { font-size: 11px; opacity: 0.8; margin-top: 3px; }
+
+        /* --- BOTTOM PANEL LAYOUTS --- */
+        .bottom-action-panel { margin-top: auto; padding-top: 15px; }
+        .primary-action-btn {
+            width: 100%; padding: 16px; border: none; border-radius: 18px; font-size: 17px; font-weight: 800; color: white;
+            background: linear-gradient(135deg, #4ea8de, #52b69a); border-bottom: 5px solid #34a0a4; cursor: pointer; transition: all 0.1s ease; text-transform: uppercase;
+        }
+        .primary-action-btn:active { transform: translateY(4px); border-bottom-width: 1px; }
+        .primary-action-btn:disabled { background: #cbd5e1; border-bottom-color: #94a3b8; color: #64748b; cursor: not-allowed; transform: none; }
+
+        .result-layout { text-align: center; color: white; padding: 25px 10px; }
+        .result-trophy { font-size: 80px; margin-bottom: 10px; }
+        .result-layout h2 { font-size: 30px; font-weight: 900; }
+        .result-score { font-size: 40px; font-weight: 900; color: #ffd166; margin-bottom: 15px; }
+        .result-text { background: rgba(0,0,0,0.15); padding: 18px; border-radius: 20px; font-size: 14px; line-height: 1.5; margin-bottom: 25px; }
+    </style>
+</head>
+<body>
+
+    <audio id="audioBgm" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mp3">
+    </audio>
+    <audio id="audioCorrect">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" type="audio/mp3">
+    </audio>
+    <audio id="audioWrong">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3" type="audio/mp3">
+    </audio>
+
+    <div class="app-container">
+        
+        <div class="screen active" id="screenWelcome">
+            <div class="welcome-layout">
+                <div class="welcome-icon">🌍✨</div>
+                <h1>EcoLang Hub</h1>
+                <p>Global Interactive English Training App</p>
+                
+                <input type="text" id="userNameInputField" class="name-input" placeholder="Enter Your Name..." autocomplete="off">
+                
+                <button class="primary-action-btn" onclick="submitWelcomePlayerName()">Launch Adventure</button>
+            </div>
+        </div>
+
+        <div class="top-status-bar" id="appGlobalTopHeader" style="display: none;">
+            <div class="stat-item xp" id="displayXp">⭐ 0 XP</div>
+            <div class="stat-item player-badge" id="displayUserLabel">👤 Player</div>
+            <div class="stat-item hearts" id="displayHearts">❤️ 5</div>
+        </div>
+
+        <div class="screen" id="screenMap">
+            <div class="map-header">
+                <h1>Learning Path</h1>
+                <p>Complete all 5 modules to master your English fluency</p>
+            </div>
+            
+            <div class="learning-path">
+                <div class="path-node active-node" id="node1" onclick="triggerStartLesson(1)">
+                    <button class="node-button">📘</button>
+                    <div class="node-title">Level 1: Everyday Grammar Basics</div>
+                </div>
+
+                <div class="path-node locked-node" id="node2" onclick="triggerStartLesson(2)">
+                    <button class="node-button">💬</button>
+                    <div class="node-title">Level 2: Social Expressions</div>
+                </div>
+
+                <div class="path-node locked-node" id="node3" onclick="triggerStartLesson(3)">
+                    <button class="node-button">🌍</button>
+                    <div class="node-title">Level 3: Global Quest</div>
+                </div>
+
+                <div class="path-node locked-node" id="node4" onclick="triggerStartLesson(4)">
+                    <button class="node-button">🦀</button>
+                    <div class="node-title">Level 4: Academic Writing</div>
+                </div>
+
+                <div class="path-node locked-node" id="node5" onclick="triggerStartLesson(5)">
+                    <button class="node-button">🦜</button>
+                    <div class="node-title">Level 5: Global Voice Listening</div>
+                </div>
+            </div>
+
+            <div class="utility-bar">
+                <button class="mini-tab-btn" onclick="openFlashcardScreen()">🃏 Flashcards</button>
+                <button class="mini-tab-btn" onclick="openBadgeScreen()">🏆 Badges</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screenQuiz">
+            <div class="quiz-top">
+                <button class="btn-close" onclick="exitToDashboard()">✕</button>
+                <div class="progress-container">
+                    <div class="progress-bar" id="lessonProgressBar"></div>
+                </div>
+            </div>
+
+            <div class="mascot-area">
+                <div class="mascot-avatar" id="mascotIcon">🐢</div>
+                <div style="flex: 1;">
+                    <div class="combo-badge" id="comboStreakElement">🔥 STREAK COMBO x2</div>
+                    <div class="speech-bubble" id="mascotSpeechBubble">Loading...</div>
+                </div>
+            </div>
+
+            <button class="audio-listen-btn" id="listeningSystemButton" onclick="executeTextToSpeechVoice()">
+                🔊 Click to Hear Speech
+            </button>
+
+            <div class="options-list" id="quizChoicesBox"></div>
+
+            <div class="bottom-action-panel">
+                <button class="primary-action-btn" id="actionPanelBtn" onclick="processValidationStep()" disabled>Check Answer</button>
+            </div>
+        </div>
+
+        <div class="screen" id="screenFlashcards">
+            <div class="quiz-top">
+                <button class="btn-close" onclick="exitToDashboard()">✕</button>
+                <h2 style="color: white; font-size: 20px; font-weight: 800;">Vocabulary Deck</h2>
+            </div>
+            <p style="color: white; font-size: 13px; text-align: center; opacity: 0.9;">Click the card frame matrix block to flip it over!</p>
+            
+            <div class="flashcard-wrapper" onclick="toggleFlashcardFlip()">
+                <div class="flashcard-inner" id="cardFlipEngine">
+                    <div class="card-face card-front">
+                        <span style="font-size: 40px;">🌟</span>
+                        <h2 id="cardFrontWord">Acquire</h2>
+                        <p>[Verb] Click to flip</p>
+                    </div>
+                    <div class="card-face card-back">
+                        <h3>Definition & Usage</h3>
+                        <p id="cardBackDefinition">To come into possession or ownership of something; gain for oneself.</p>
+                        <p id="cardBackExample" style="margin-top: 10px; font-style: italic; font-size: 12px; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 5px;">Example: "With constant practice, you will acquire advanced language confidence."</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="primary-action-btn" onclick="drawNextFlashcard()">Next Random Word</button>
+        </div>
+
+        <div class="screen" id="screenBadges">
+            <div class="quiz-top">
+                <button class="btn-close" onclick="exitToDashboard()">✕</button>
+                <h2 style="color: white; font-size: 20px; font-weight: 800;">Your Achievements</h2>
+            </div>
+            
+            <div class="achievement-grid">
+                <div class="badge-box" id="badge1">
+                    <div class="badge-icon">🌊</div>
+                    <div class="badge-title">First Steps</div>
+                    <div class="badge-desc">Unlocked at start</div>
+                </div>
+                <div class="badge-box locked" id="badge2">
+                    <div class="badge-icon">🎓</div>
+                    <div class="badge-title">Active Learner</div>
+                    <div class="badge-desc">Requires 50 XP</div>
+                </div>
+                <div class="badge-box locked" id="badge3">
+                    <div class="badge-icon">⚡</div>
+                    <div class="badge-title">Combo Overlord</div>
+                    <div class="badge-desc">Requires 100 XP</div>
+                </div>
+                <div class="badge-box locked" id="badge4">
+                    <div class="badge-icon">🏆</div>
+                    <div class="badge-title">Master Scholar</div>
+                    <div class="badge-desc">Requires 200 XP</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="screen" id="screenResult">
+            <div class="result-layout" id="resultCardContent"></div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- VISUAL DECORATION: GENERATING LIVE FLOATING BUBBLES --- */
+        function spawnAmbientBubbles() {
+            const count = 20;
+            for(let i = 0; i < count; i++) {
+                let bubble = document.createElement("div");
+                bubble.className = "bubble";
+                let size = Math.random() * 35 + 10;
+                bubble.style.width = size + "px";
+                bubble.style.height = size + "px";
+                bubble.style.left = Math.random() * 100 + "vw";
+                bubble.style.animationDuration = (6 + Math.random() * 7) + "s";
+                bubble.style.animationDelay = Math.random() * 5 + "s";
+                document.body.appendChild(bubble);
+            }
+        }
+        spawnAmbientBubbles();
+
+        /* --- INITIALIZE PLAYER INTERACTION --- */
+        let activePlayerName = "Player";
+        
+        function submitWelcomePlayerName() {
+            const inputVal = document.getElementById("userNameInputField").value.trim();
+            if(inputVal !== "") {
+                activePlayerName = inputVal;
+            }
+            
+            // Start lo-fi backsound
+            document.getElementById("audioBgm").play().catch(e => console.log("Audio deferred."));
+            
+            // Switch views
+            document.getElementById("screenWelcome").style.display = "none";
+            document.getElementById("appGlobalTopHeader").style.display = "flex";
+            
+            viewSwitch("screenMap");
+            syncTopDashboardStatus(); // Dipanggil setelah elemen header aktif
+        }
+
+        function playFeedbackSound(isCorrect) {
+            const soundElement = document.getElementById(isCorrect ? "audioCorrect" : "audioWrong");
+            soundElement.currentTime = 0;
+            soundElement.play();
+        }
+
+        /* --- TEXT-TO-SPEECH VOICE CONTROLLER --- */
+        function executeTextToSpeechVoice() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const textToSpeak = coursesData[activeLessonId].questions[currentQuestionIdx].audioText;
+                const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.85; 
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Speech Engine not supported on this browser.");
+            }
+        }
+
+        /* --- GENERAL VOCABULARY DECK REPOSITORY --- */
+        const vocabularyDeck = [
+            { w: "Acquire", d: "To gain or obtain a new skill, habit, or knowledge for oneself.", e: "With enough regular study, you will acquire excellent vocabulary fluency." },
+            { w: "Collaborate", d: "To work jointly with others or together on a collective project.", e: "Our international group decided to collaborate on an interactive environmental blog." },
+            { w: "Fluctuate", d: "To change continually; shift back and forth irregularly or rise and fall.", e: "Weather patterns fluctuate significantly during seasonal transition periods." },
+            { w: "Coherent", d: "Logically connected, consistent, clear, and easy to understand.", e: "She delivered a highly coherent speech during the community forum presentation." },
+            { w: "Prosper", d: "To succeed, thrive, or grow strong, especially in financial or academic fields.", e: "Local eco-tourism industries prosper when natural habitats are fully protected." }
+        ];
+
+        /* --- 100% GENERAL ENGLISH CURRICULUM --- */
+        const coursesData = {
+            1: {
+                title: "Everyday Grammar Basics", mascot: "🐢",
+                questions: [
+                    { q: "Sarah ____ to the central public library every Friday afternoon.", a: ["go", "goes", "going", "gone"], c: 1, info: "Correct! The singular subject 'Sarah' takes 'goes' in the Simple Present tense." },
+                    { q: "They ____ watching an educational documentary on nature right now.", a: ["is", "am", "are", "was"], c: 2, info: "Excellent! 'They' is a plural subject, and 'right now' signals Present Continuous tense." },
+                    { q: "Yesterday, the team ____ a beautiful community garden project.", a: ["create", "created", "creating", "creates"], c: 1, info: "Great job! 'Yesterday' demands the Simple Past tense form (Verb 2)." },
+                    { q: "By next winter, our class ____ all the baseline language modules.", a: ["will finish", "has finished", "will have finished", "finishes"], c: 2, info: "Perfect! 'By next' indicates the Future Perfect tense construction (will have + Verb 3)." },
+                    { q: "Listen carefully! The instructor ____ the main steps of the assignment.", a: ["explains", "is explaining", "explained", "has explained"], c: 1, info: "Amazing! Exclamations like 'Listen!' mean an action is happening right now (Present Continuous)." }
+                ]
+            },
+            2: {
+                title: "Social Expressions", mascot: "🐬",
+                questions: [
+                    { q: "A: 'Could you give me a hand with this heavy box?'\nB: '____, let me hold that for you.'", a: ["No way", "I am busy", "Sure, I'd be happy to", "Goodbye"], c: 2, info: "Wonderful! 'Sure, I'd be happy to' is a friendly, helpful expression to accept requests." },
+                    { q: "Your friend successfully passed a very tough entrance exam. What is the best response?", a: ["You're welcome", "Congratulations on your great achievement!", "Never mind", "Forget it"], c: 1, info: "Spot on! Offering hearty congratulations validates your friend's hard work." },
+                    { q: "Expressing professional disagreement politely: 'I understand your point, but ____.'", a: ["you are totally wrong", "I have a slightly different perspective on this matter", "be quiet", "that's not smart"], c: 1, info: "Awesome! 'I have a different perspective' keeps discussions constructive and polite." },
+                    { q: "Your classmate accidentally lost their bag containing all their notes. Choose the best sympathy expression.", a: ["That is your fault", "I am deeply sorry to hear that", "Whatever happens", "Congratulations"], c: 1, info: "Correct! 'I am deeply sorry to hear that' shows genuine empathy and care." },
+                    { q: "How do you propose a friendly compromise option during a group planning debate?", a: ["Obey my commands", "I think we could meet halfway on this strategy", "Take it or leave it", "No deals"], c: 1, info: "Superb! 'Meet halfway' is a common, polite idiom for finding a compromise balance." }
+                ]
+            },
+            3: {
+                title: "Global Quest", mascot: "🌍",
+                questions: [
+                    { q: "If we protect local forest habitats, wild animal populations ____ thrive.", a: ["will", "would", "would have", "did"], c: 0, info: "Correct! This is a Conditional Sentence Type 1, denoting realistic future possibilities." },
+                    { q: "The clean water reservoirs ____ by the park volunteers last weekend.", a: ["are cleaning", "were cleaned", "clean", "cleaned"], c: 1, info: "Nice! Passive voice for past plural objects utilizes the structural framework 'were + Verb 3'." },
+                    { q: "If they had checked the weather forecast, they ____ their outdoor trip.", a: ["won't cancel", "would not cancel", "would not have canceled", "didn't cancel"], c: 2, info: "Brilliant! Conditional Type 3 reflects past conditions that did not happen (would not have + Verb 3)." },
+                    { q: "Endangered birds are frequently reported ____ to warmer islands during winter months.", a: ["migrate", "to migrate", "migrated", "having migrated"], c: 1, info: "Great! Passive reporting verbs take the standard infinitive link layout 'reported to + Verb 1'." },
+                    { q: "Unless we ____ cutting down trees, forest ecosystems will continue to suffer.", a: ["stop", "don't stop", "stopped", "will stop"], c: 0, info: "Perfect! 'Unless' carries a negative meaning ('if we do not'), so it requires a positive verb form." }
+                ]
+            },
+            4: {
+                title: "Academic Writing", mascot: "🦀",
+                questions: [
+                    { q: "The university advisor requested that each team member ____ an outline before Friday.", a: ["submits", "submit", "submitted", "submitting"], c: 1, info: "Fantastic! Recommendation verbs like 'request that' trigger the Subjunctive mood (Bare Infinitive: 'submit')." },
+                    { q: "None of the participants who audited the international conference ____ registered yet.", a: ["is", "have", "has", "was"], c: 1, info: "Excellent! 'None of + plural objects' usually matches a plural verb setup pattern ('have')." },
+                    { q: "The report indicates a sharp rise in energy usage; ____, we must seek renewable solutions.", a: ["nevertheless", "furthermore", "therefore", "on the contrary"], c: 2, info: "Spot on! 'Therefore' serves as a logical connector indicating cause-and-effect conclusions." },
+                    { q: "The public speaking mentor explained that she expresses her arguments ____ than before.", a: ["clear", "more clearly", "most clearly", "clearly"], c: 1, info: "Great job! Comparing actions requires a comparative adverb framework layout ('more clearly')." },
+                    { q: "A thorough analysis of global statistical studies ____ critical for drafting the essay.", a: ["is", "are", "were", "being"], c: 0, info: "Perfect! The true singular subject is 'analysis', so it takes the singular verb form 'is'." }
+                ]
+            },
+            5: {
+                title: "Global Voice Listening", mascot: "🦜",
+                questions: [
+                    { q: "Listen carefully to the audio and fill in the blank: 'We must start the program ____.'", audioText: "We must start the program immediately.", a: ["immediatelly", "immediately", "immediate", "mediation"], c: 1, info: "Superb! You identified the spoken adverb accurately: 'immediately'." },
+                    { q: "What key target topic did the speaker mention in the audio recording?", audioText: "Please make sure to protect the marine ecosystem during your beach holidays.", a: ["Wind energy structures", "Marine ecosystem protection", "Desert irrigation", "Mountain hiking safety"], c: 1, info: "Amazing listening focus! The speaker clearly requested the protection of the 'Marine ecosystem'." },
+                    { q: "Identify the country destination mentioned by the voice in this clip:", audioText: "Our family travels to Canada every summer to enjoy the green national parks.", a: ["Australia", "Germany", "Canada", "Japan"], c: 2, info: "Spot on! The audio track stated they travel to 'Canada'." },
+                    { q: "Complete the sentence structure based on the audio speech: 'The meeting was delayed due to a heavy ____.'", audioText: "The meeting was delayed due to a heavy snowstorm.", a: ["schedule", "traffic", "snowstorm", "argument"], c: 2, info: "Excellent! The speaker reported a delay caused by a 'snowstorm'." },
+                    { q: "What universal resource does the speaker urge people to save in the track?", audioText: "We should implement new household habits to conserve clean water.", a: ["Paper supplies", "Clean water", "Electricity bills", "Plastic bags"], c: 1, info: "Brilliant job! The audio explicitly focused on conserving 'clean water'." }
+                ]
+            }
+        };
+
+        /* --- RUNTIME GAMEPLAY SYSTEM STATE --- */
+        let globalUserXp = 0;
+        let globalHearts = 5;
+        let unlockedLevel = 1;
+
+        let activeLessonId = null;
+        let currentQuestionIdx = 0;
+        let activeSelectedIdx = null;
+        let stageEvaluationMode = false;
+        let consecutiveCorrectStreak = 0;
+
+        /* --- ROUTING SCREEN ENGINE MANAGER --- */
+        function viewSwitch(targetScreenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            let target = document.getElementById(targetScreenId);
+            if(target) target.classList.add('active');
+        }
+
+        function exitToDashboard() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            
+            if(activeLessonId === 5) {
+                document.getElementById("audioBgm").play().catch(e => console.log(e));
+            }
+
+            viewSwitch("screenMap");
+            syncTopDashboardStatus(); 
+        }
+
+        function syncTopDashboardStatus() {
+            // SAFE-CHECK PERBAIKAN: Memastikan elemen-elemen bar atas tidak null sebelum dimanipulasi
+            let xpLabel = document.getElementById("displayXp");
+            let heartsLabel = document.getElementById("displayHearts");
+            let levelLabel = document.getElementById("displayLevel");
+            let userBadgeLabel = document.getElementById("displayUserLabel");
+
+            if(xpLabel) xpLabel.innerText = "⭐ " + globalUserXp + " XP";
+            if(heartsLabel) heartsLabel.innerText = "❤️ " + globalHearts;
+            if(levelLabel) levelLabel.innerText = unlockedLevel;
+            if(userBadgeLabel) userBadgeLabel.innerText = "👤 " + activePlayerName;
+
+            for(let i = 1; i <= 5; i++) {
+                let element = document.getElementById("node" + i);
+                if(element) {
+                    if(i <= unlockedLevel) {
+                        element.classList.remove('locked-node');
+                        element.classList.add('active-node');
+                    } else {
+                        element.classList.remove('active-node');
+                        element.classList.add('locked-node');
+                    }
+                }
+            }
+
+            let b2 = document.getElementById("badge2");
+            let b3 = document.getElementById("badge3");
+            let b4 = document.getElementById("badge4");
+            
+            if(globalUserXp >= 50 && b2)  b2.classList.remove("locked");
+            if(globalUserXp >= 100 && b3) b3.classList.remove("locked");
+            if(globalUserXp >= 200 && b4) b4.classList.remove("locked");
+        }
+
+        /* --- INTERACTIVE QUIZ ENGINE --- */
+        function triggerStartLesson(lessonId) {
+            let element = document.getElementById("node" + lessonId);
+            if(element && element.classList.contains('locked-node')) {
+                document.getElementById("audioWrong").play();
+                alert("This module node is locked! Clear previous levels first! 😉");
+                return;
+            }
+
+            if(globalHearts <= 0) {
+                alert("No hearts left! Please reload the page to restore your energy.");
+                return;
+            }
+
+            activeLessonId = lessonId;
+            currentQuestionIdx = 0;
+            consecutiveCorrectStreak = 0;
+            
+            let comboBadge = document.getElementById("comboStreakElement");
+            if(comboBadge) comboBadge.style.display = "none";
+
+            if(activeLessonId === 5) {
+                document.getElementById("audioBgm").pause();
+            }
+
+            viewSwitch("screenQuiz");
+            prepareQuestionRender();
+        }
+
+        function prepareQuestionRender() {
+            activeSelectedIdx = null;
+            stageEvaluationMode = false;
+
+            const lesson = coursesData[activeLessonId];
+            const currentQuestion = lesson.questions[currentQuestionIdx];
+
+            let percentage = (currentQuestionIdx / lesson.questions.length) * 100;
+            document.getElementById("lessonProgressBar").style.width = percentage + "%";
+
+            document.getElementById("actionPanelBtn").disabled = true;
+            document.getElementById("actionPanelBtn").innerText = "Check Answer";
+
+            document.getElementById("mascotIcon").innerText = lesson.mascot;
+            document.getElementById("mascotSpeechBubble").innerText = currentQuestion.q;
+
+            const audioBtn = document.getElementById("listeningSystemButton");
+            if(activeLessonId === 5) {
+                audioBtn.style.display = "flex";
+                executeTextToSpeechVoice(); 
+            } else {
+                audioBtn.style.display = "none";
+            }
+
+            const choicesContainer = document.getElementById("quizChoicesBox");
+            choicesContainer.innerHTML = "";
+
+            currentQuestion.a.forEach((choiceText, idx) => {
+                let btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = choiceText;
+                btn.onclick = () => selectOptionAction(idx);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function selectOptionAction(idx) {
+            if(stageEvaluationMode) return;
+
+            activeSelectedIdx = idx;
+            document.querySelectorAll('.option-btn').forEach((btn, i) => {
+                if(i === idx) btn.classList.add('selected');
+                else btn.classList.remove('selected');
+            });
+
+            document.getElementById("actionPanelBtn").disabled = false;
+        }
+
+        function processValidationStep() {
+            const lesson = coursesData[activeLessonId];
+            const currentQuestion = lesson.questions[currentQuestionIdx];
+            const allOptionButtons = document.querySelectorAll('.option-btn');
+
+            if(!stageEvaluationMode) {
+                stageEvaluationMode = true;
+                allOptionButtons.forEach(btn => btn.disabled = true);
+
+                if(activeSelectedIdx === currentQuestion.c) {
+                    allOptionButtons[activeSelectedIdx].classList.remove('selected');
+                    allOptionButtons[activeSelectedIdx].classList.add('correct-choice');
+                    
+                    consecutiveCorrectStreak++;
+                    let baseGain = 15;
+                    if(consecutiveCorrectStreak >= 2) {
+                        baseGain = 30; 
+                        let comboBadge = document.getElementById("comboStreakElement");
+                        if(comboBadge) {
+                            comboBadge.innerText = "🔥 STREAK COMBO x" + consecutiveCorrectStreak;
+                            comboBadge.style.display = "inline-block";
+                        }
+                    }
+
+                    document.getElementById("mascotSpeechBubble").innerText = "🎉 " + currentQuestion.info;
+                    globalUserXp += baseGain;
+                    playFeedbackSound(true);
+                } else {
+                    allOptionButtons[activeSelectedIdx].classList.remove('selected');
+                    allOptionButtons[activeSelectedIdx].classList.add('wrong-choice');
+                    allOptionButtons[currentQuestion.c].classList.add('correct-choice');
+                    
+                    consecutiveCorrectStreak = 0;
+                    let comboBadge = document.getElementById("comboStreakElement");
+                    if(comboBadge) comboBadge.style.display = "none";
+
+                    document.getElementById("mascotSpeechBubble").innerText = "❌ That answer is incorrect. Let's analyze and try better next time!";
+                    globalHearts -= 1;
+                    playFeedbackSound(false);
+                }
+
+                syncTopDashboardStatus();
+                document.getElementById("actionPanelBtn").innerText = "Continue Mission";
+
+                if(globalHearts <= 0) {
+                    setTimeout(triggerGameOverState, 1500);
+                } else {
+                    document.getElementById("actionPanelBtn").disabled = false;
+                }
+
+            } else {
+                currentQuestionIdx++;
+                if(currentQuestionIdx < lesson.questions.length && globalHearts > 0) {
+                    prepareQuestionRender();
+                } else if(globalHearts > 0) {
+                    triggerSuccessFinishedState();
+                }
+            }
+        }
+
+        function triggerSuccessFinishedState() {
+            if(activeLessonId === unlockedLevel && unlockedLevel < 5) {
+                unlockedLevel++; 
+            }
+
+            viewSwitch("screenResult");
+            
+            let finalMessage = "Amazing work! You successfully finished the <strong>" + coursesData[activeLessonId].title + "</strong> module.";
+            if(activeLessonId === 5) {
+                finalMessage = "<strong>🎉 CONGRATULATIONS CHAMPION!</strong> You have completely cleared all 5 modules of the EcoLang learning tree. Your English proficiency scores are absolutely outstanding!";
+            }
+
+            document.getElementById("resultCardContent").innerHTML = 
+                '<div class="result-trophy">🏆</div>' +
+                '<h2>Mission Completed!</h2>' +
+                '<div class="result-score">Module Cleared!</div>' +
+                '<div class="result-text">' + finalMessage + '</div>' +
+                '<button class="primary-action-btn" onclick="exitToDashboard()">Back to Map</button>';
+        }
+
+        function triggerGameOverState() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            viewSwitch("screenResult");
+            document.getElementById("resultCardContent").innerHTML = 
+                '<div class="result-trophy" style="filter: grayscale(1);">💔</div>' +
+                '<h2>No Hearts Left!</h2>' +
+                '<div class="result-score" style="color: #ef4444;">Game Over</div>' +
+                '<div class="result-text">' +
+                    'Don\'t worry! Making mistakes is just a step toward learning. Restore your energy tokens and try this sequence again.' +
+                '</div>' +
+                '<button class="primary-action-btn" style="background: linear-gradient(135deg, #e63946, #d62828); border-bottom-color: #9b2226;" onclick="location.reload()">Try Again</button>';
+        }
+
+        /* --- FLASHCARDS FUNCTIONS --- */
+        function openFlashcardScreen() {
+            viewSwitch("screenFlashcards");
+            drawNextFlashcard();
+        }
+
+        function toggleFlashcardFlip() {
+            document.getElementById("cardFlipEngine").parentElement.classList.toggle("flipped");
+        }
+
+        function drawNextFlashcard() {
+            document.getElementById("cardFlipEngine").parentElement.classList.remove("flipped");
+            setTimeout(() => {
+                let rIdx = Math.floor(Math.random() * vocabularyDeck.length);
+                let selectedWord = vocabularyDeck[rIdx];
+                document.getElementById("cardFrontWord").innerText = selectedWord.w;
+                document.getElementById("cardBackDefinition").innerText = selectedWord.d;
+                document.getElementById("cardBackExample").innerText = 'Example: "' + selectedWord.e + '"';
+            }, 200);
+        }
+
+        /* --- BADGES VIEW --- */
+        function openBadgeScreen() {
+            viewSwitch("screenBadges");
+        }
+    </script>
+</body>
+</html>
